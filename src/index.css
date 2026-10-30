@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* AXIOM — tema claro de marca. El tema oscuro conserva el diseño existente. */
+:root { color-scheme: dark; }
+[data-theme="light"] { color-scheme: light; }
+[data-theme="light"].app-shell {
+  background: #f5f7fa !important;
+  color: #172b45 !important;
+}
+[data-theme="light"] .bg-slate-950 { background-color: #f5f7fa !important; }
+[data-theme="light"] .bg-slate-950\/90 { background-color: rgba(255,255,255,.94) !important; }
+[data-theme="light"] .bg-slate-950\/80 { background-color: rgba(255,255,255,.92) !important; }
+[data-theme="light"] .bg-slate-950\/70 { background-color: rgba(23,43,69,.35) !important; }
+[data-theme="light"] .bg-slate-950\/60 { background-color: #f7f9fc !important; }
+[data-theme="light"] .bg-slate-900 { background-color: #ffffff !important; }
+[data-theme="light"] .bg-slate-900\/80 { background-color: rgba(255,255,255,.96) !important; }
+[data-theme="light"] .bg-slate-900\/70 { background-color: #f8fafc !important; }
+[data-theme="light"] .bg-slate-800 { background-color: #ffffff !important; }
+[data-theme="light"] .bg-slate-800\/80 { background-color: #ffffff !important; }
+[data-theme="light"] .bg-slate-800\/70 { background-color: #f8fafc !important; }
+[data-theme="light"] .bg-slate-700 { background-color: #edf1f6 !important; }
+[data-theme="light"] .hover\:bg-slate-800:hover,
+[data-theme="light"] .hover\:bg-slate-700:hover,
+[data-theme="light"] .hover\:bg-slate-600:hover { background-color: #e5ebf2 !important; }
+[data-theme="light"] .text-white { color: #172b45 !important; }
+[data-theme="light"] .text-slate-300 { color: #334155 !important; }
+[data-theme="light"] .text-slate-400 { color: #53657a !important; }
+[data-theme="light"] .text-slate-500 { color: #64748b !important; }
+[data-theme="light"] .text-slate-600 { color: #64748b !important; }
+[data-theme="light"] .text-slate-700 { color: #64748b !important; }
+[data-theme="light"] .border-slate-800,
+[data-theme="light"] .border-slate-700,
+[data-theme="light"] .border-slate-600 { border-color: #dce3ec !important; }
+[data-theme="light"] .divide-slate-700 > :not([hidden]) ~ :not([hidden]) { border-color: #e2e8f0 !important; }
+[data-theme="light"] .bg-blue-600 { background-color: #ed7d22 !important; }
+[data-theme="light"] .hover\:bg-blue-500:hover { background-color: #d96912 !important; }
+[data-theme="light"] .bg-blue-500\/10,
+[data-theme="light"] .bg-blue-600\/10 { background-color: rgba(237,125,34,.10) !important; }
+[data-theme="light"] .border-blue-500\/20,
+[data-theme="light"] .border-blue-500\/30 { border-color: rgba(237,125,34,.28) !important; }
+[data-theme="light"] .text-blue-400,
+[data-theme="light"] .text-blue-500 { color: #d96b16 !important; }
+[data-theme="light"] .text-blue-200 { color: #8f4b17 !important; }
+[data-theme="light"] .shadow-blue-500\/20,
+[data-theme="light"] .shadow-blue-600\/20 { --tw-shadow-color: rgba(237,125,34,.15) !important; }
+[data-theme="light"] input,
+[data-theme="light"] select,
+[data-theme="light"] textarea {
+  background-color: #ffffff !important;
+  color: #172b45 !important;
+  border-color: #d4dde8 !important;
+}
+[data-theme="light"] input::placeholder,
+[data-theme="light"] textarea::placeholder { color: #94a3b8 !important; }
+[data-theme="light"] .theme-toggle { background: #fff !important; color: #334155 !important; border-color: #dce3ec !important; }
+[data-theme="light"] .theme-toggle:hover { background: #fff7ed !important; color: #c65d10 !important; }
+[data-theme="light"] .backdrop-blur-xl,
+[data-theme="light"] .backdrop-blur-sm { backdrop-filter: blur(16px); }
+[data-theme="light"] .bg-blue-900\/20 { background-color: #fff7ed !important; }
+[data-theme="light"] .text-blue-200 { color: #8f4b17 !important; }
+[data-theme="light"] .bg-blue-500\/10 { background-color: rgba(237,125,34,.1) !important; }
+[data-theme="light"] .focus\:border-blue-500:focus { border-color: #ed7d22 !important; }
+[data-theme="light"] .hover\:text-white:hover { color: #172b45 !important; }
+[data-theme="light"] .text-slate-600 { color: #64748b !important; }
+[data-theme="light"] .bg-purple-600\/10 { background-color: rgba(237,125,34,.08) !important; }
+[data-theme="light"] .recharts-cartesian-axis-tick-value,
+[data-theme="light"] .recharts-legend-item-text { fill: #53657a !important; color: #53657a !important; }
+[data-theme="light"] .recharts-cartesian-grid line { stroke: #e2e8f0 !important; }
+
+/* Ajustes de legibilidad para Make or Buy y logotipos */
+[data-theme="light"] .makeorbuy-root { --axiom-grid: #e2e8f0; --axiom-chart-text: #53657a; }
+[data-theme="dark"] .makeorbuy-root { --axiom-grid: #334155; --axiom-chart-text: #cbd5e1; }
+[data-theme="light"] .brand-logos { background: #ffffff !important; border-color: #dce3ec !important; }
+[data-theme="light"] .login-form-side { background: #f5f7fa !important; }
+[data-theme="light"] .login-form-side h2, [data-theme="light"] .login-form-side label { color: #172b45 !important; }
+[data-theme="light"] .login-form-side input, [data-theme="light"] .login-form-side select { background: #fff !important; color: #172b45 !important; border-color: #d4dde8 !important; }
