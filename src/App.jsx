@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis,
   Tooltip, ResponsiveContainer, CartesianGrid, Legend, ReferenceLine
@@ -9,12 +9,14 @@ import {
   TrendingUp, TrendingDown, DollarSign, Wallet, Building2,
   Landmark, Code2, Search, X, FileText, ArrowUpRight,
   Activity, ShieldCheck, CircleAlert, Layers3, ChevronRight,
-  ChartNoAxesCombined, Menu, Info, BrainCircuit, ClipboardCheck, Sun, Moon
+  ChartNoAxesCombined, Menu, Info, ClipboardCheck, Sun, Moon, CreditCard, BriefcaseBusiness
 } from 'lucide-react';
 
 import MakeOrBuy from './pages/MakeOrBuy';
 import Costeo from './pages/Costeo';
 import Login from './pages/Login';
+import Plans from './pages/Plans';
+import Projects from './pages/Projects';
 
 // Los nombres de archivo se mantienen sin asumir una extensión concreta.
 const logoAlpaca = Object.values(import.meta.glob('./assets/LOGO_ALPACATECH.*', { eager: true, query: '?url', import: 'default' }))[0];
@@ -97,11 +99,6 @@ const netMargin = percentage(income.netLoss, income.revenue);
 const softwareShare = percentage(
   financialData.capitalizedSoftware,
   balance.assets
-);
-
-const longTermAssetsTotal = financialData.longTermAssets.reduce(
-  (sum, item) => sum + item.value,
-  0
 );
 
 const expensePositiveTotal = financialData.expenses
@@ -306,9 +303,6 @@ function ChartCard({
 function Dashboard({ onOpenDetail, onOpenJira, onOpenAudit }) {
   const balanceReconciles =
     Number((balance.assets - balance.liabilities - balance.equity).toFixed(1)) === 0;
-
-  const longTermAssetsReconcile =
-    Number(longTermAssetsTotal.toFixed(1)) === balance.longTermAssets;
 
   const analysisItems = [
     {
@@ -1620,6 +1614,18 @@ export default function App() {
       label: 'Costeo Empresarial',
       icon: Database,
       description: 'Métodos de costeo'
+    },
+    {
+      id: 'projects',
+      label: 'Presupuesto por proyecto',
+      icon: BriefcaseBusiness,
+      description: 'Avance y costo al cierre'
+    },
+    {
+      id: 'planes',
+      label: 'Planes y precios',
+      icon: CreditCard,
+      description: 'Suscripción AXIOM'
     }
   ];
 
@@ -1636,7 +1642,7 @@ export default function App() {
   }
 
   return (
-    <div data-theme={theme} className={`app-shell min-h-screen bg-slate-950 text-white font-sans flex ${theme === 'light' ? 'theme-light' : 'theme-dark'}`}>
+    <div data-theme={theme} className={`app-shell min-h-screen bg-slate-950 text-white font-sans flex ${theme === 'light' ? 'theme-light' : 'theme-dark dark'}`}>
 
       {/* SIDEBAR DESKTOP */}
 
@@ -1837,6 +1843,8 @@ export default function App() {
               <Costeo />
             </div>
           )}
+          {vistaActiva === 'projects' && <Projects />}
+          {vistaActiva === 'planes' && <Plans company={user.empresa} />}
         </div>
       </main>
 

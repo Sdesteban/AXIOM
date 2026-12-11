@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   LockKeyhole, UserRound, ArrowRight, ShieldCheck, Building2,
   Eye, EyeOff, ChartNoAxesCombined, TrendingUp, Wallet,
@@ -22,7 +22,7 @@ const ucvAssets = import.meta.glob('../assets/LOGO_UCV.*', {
 const logoAlpaca = Object.values(alpacaAssets)[0];
 const logoUCV = Object.values(ucvAssets)[0];
 
-export default function Login({ onLogin, theme = 'light', onToggleTheme }) {
+export default function Login({ onLogin }) {
   const [credentials, setCredentials] = useState({
     email: 'cfo@taketwo.com',
     password: 'admin'
