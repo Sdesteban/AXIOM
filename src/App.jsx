@@ -9,7 +9,7 @@ import {
   TrendingUp, TrendingDown, DollarSign, Wallet, Building2,
   Landmark, Code2, Search, X, FileText, ArrowUpRight,
   Activity, ShieldCheck, CircleAlert, Layers3, ChevronRight,
-  ChartNoAxesCombined, Menu, Info, ClipboardCheck, Sun, Moon, CreditCard, BriefcaseBusiness
+  ChartNoAxesCombined, Menu, Info, ClipboardCheck, Sun, Moon, CreditCard, BriefcaseBusiness, ArrowLeftRight
 } from 'lucide-react';
 
 import MakeOrBuy from './pages/MakeOrBuy';
@@ -1589,12 +1589,19 @@ export default function App() {
   const [modalAuditoria, setModalAuditoria] = useState(null);
   const [sidebarMobile, setSidebarMobile] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('axiom-theme') || 'dark');
+  const [currency, setCurrency] = useState(() => localStorage.getItem('axiom-currency') === 'USD' ? 'USD' : 'PEN');
 
   const toggleTheme = () => setTheme(current => {
     const next = current === 'dark' ? 'light' : 'dark';
     localStorage.setItem('axiom-theme', next);
     return next;
   });
+
+  const changeCurrency = next => {
+    localStorage.setItem('axiom-currency', next);
+    setCurrency(next);
+  };
+  const toggleCurrency = () => changeCurrency(currency === 'PEN' ? 'USD' : 'PEN');
 
   const navigation = [
     {
@@ -1783,6 +1790,16 @@ export default function App() {
         <header className="h-[68px] border-b border-slate-800 bg-slate-950/90 flex items-center justify-between px-4 sm:px-7 lg:px-9 sticky top-0 z-40 backdrop-blur-xl">
           <div className="flex items-center gap-3">
             <button
+              type="button"
+              onClick={toggleCurrency}
+              title="Cambiar moneda de visualización. Tasa referencial: 1 USD = S/ 3.442"
+              aria-label={`Cambiar a ${currency === 'PEN' ? 'dólares estadounidenses' : 'soles peruanos'}`}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-200 hover:border-orange-400 hover:text-white transition-colors"
+            >
+              <ArrowLeftRight size={14} className="text-orange-400" />
+              {currency === 'PEN' ? 'S/ PEN' : '$ USD'}
+            </button>
+            <button
               onClick={() => setSidebarMobile(true)}
               className="lg:hidden p-2 text-slate-400 hover:text-white"
             >
@@ -1834,17 +1851,17 @@ export default function App() {
 
           {vistaActiva === 'makeOrBuy' && (
             <div className="animate-fade-in">
-              <MakeOrBuy />
+              <MakeOrBuy displayCurrency={currency} onCurrencyChange={changeCurrency} />
             </div>
           )}
 
           {vistaActiva === 'costeo' && (
             <div className="animate-fade-in">
-              <Costeo />
+              <Costeo currency={currency} />
             </div>
           )}
-          {vistaActiva === 'projects' && <Projects />}
-          {vistaActiva === 'planes' && <Plans company={user.empresa} />}
+          {vistaActiva === 'projects' && <Projects currency={currency} />}
+          {vistaActiva === 'planes' && <Plans company={user.empresa} currency={currency} />}
         </div>
       </main>
 

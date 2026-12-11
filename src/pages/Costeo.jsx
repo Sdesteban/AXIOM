@@ -27,6 +27,7 @@ import {
   ResponsiveContainer,
   Legend
 } from 'recharts';
+import { convertCurrency, formatCurrency } from '../utils/currency';
 
 const DATOS_PROCESOS = {
   unidadesTerminadas: 600,
@@ -35,14 +36,6 @@ const DATOS_PROCESOS = {
   costoMateriales: 4000,
   costoConversion: 5600
 };
-
-const formatearSoles = (valor) =>
-  new Intl.NumberFormat('es-PE', {
-    style: 'currency',
-    currency: 'PEN',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(Number(valor) || 0);
 
 const formatearNumero = (valor) =>
   new Intl.NumberFormat('es-PE', {
@@ -291,7 +284,11 @@ function SeccionTitulo({ titulo, descripcion, icono: Icono }) {
   );
 }
 
-export default function Costeo() {
+export default function Costeo({ currency = 'PEN' }) {
+  const formatearSoles = valor => formatCurrency(convertCurrency(valor, 'PEN', currency), currency, 2);
+  const mostrarImporte = valor => Number(convertCurrency(valor, 'PEN', currency).toFixed(2));
+  const leerImporte = valor => convertCurrency(valor, currency, 'PEN');
+  const prefijoMoneda = currency === 'USD' ? '$' : 'S/';
   const [seccion, setSeccion] = useState('ordenes');
 
   const [orden, setOrden] = useState({
@@ -399,7 +396,7 @@ export default function Costeo() {
 
       setOrden(prev => ({
         ...prev,
-        tareas: registros
+        tareas: registros.map(registro => ({ ...registro, tarifa: leerImporte(registro.tarifa) }))
       }));
 
       setFuenteOrden('csv');
@@ -581,26 +578,26 @@ export default function Costeo() {
                   />
 
                   <Campo
-                    label="Materiales directos / recursos asignados (S/)"
-                    value={orden.materiales}
-                    onChange={e => actualizarOrden('materiales', e.target.value)}
-                    prefix="S/"
+                    label={`Materiales directos / recursos asignados (${prefijoMoneda})`}
+                    value={mostrarImporte(orden.materiales)}
+                    onChange={e => actualizarOrden('materiales', leerImporte(e.target.value))}
+                    prefix={prefijoMoneda}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Campo
-                    label="Tasa CIF por hora de trabajo (S/)"
-                    value={orden.tasaCIF}
-                    onChange={e => actualizarOrden('tasaCIF', e.target.value)}
-                    prefix="S/"
+                    label={`Tasa CIF por hora de trabajo (${prefijoMoneda})`}
+                    value={mostrarImporte(orden.tasaCIF)}
+                    onChange={e => actualizarOrden('tasaCIF', leerImporte(e.target.value))}
+                    prefix={prefijoMoneda}
                   />
 
                   <Campo
-                    label="Precio de venta por unidad (S/)"
-                    value={orden.precioVenta}
-                    onChange={e => actualizarOrden('precioVenta', e.target.value)}
-                    prefix="S/"
+                    label={`Precio de venta por unidad (${prefijoMoneda})`}
+                    value={mostrarImporte(orden.precioVenta)}
+                    onChange={e => actualizarOrden('precioVenta', leerImporte(e.target.value))}
+                    prefix={prefijoMoneda}
                   />
                 </div>
 
@@ -757,8 +754,8 @@ export default function Costeo() {
                                 type="number"
                                 min="0"
                                 step="0.01"
-                                value={tarea.tarifa}
-                                onChange={e => actualizarTarea(tarea.id, 'tarifa', e.target.value)}
+                                value={mostrarImporte(tarea.tarifa)}
+                                onChange={e => actualizarTarea(tarea.id, 'tarifa', leerImporte(e.target.value))}
                                 className="w-24 bg-slate-900 border border-slate-700 rounded p-2 text-white"
                               />
                             </td>
@@ -981,17 +978,17 @@ export default function Costeo() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Campo
-                    label="Costo de materiales (S/)"
-                    value={procesos.costoMateriales}
-                    onChange={e => actualizarProceso('costoMateriales', e.target.value)}
-                    prefix="S/"
+                    label={`Costo de materiales (${prefijoMoneda})`}
+                    value={mostrarImporte(procesos.costoMateriales)}
+                    onChange={e => actualizarProceso('costoMateriales', leerImporte(e.target.value))}
+                    prefix={prefijoMoneda}
                   />
 
                   <Campo
-                    label="Costo de conversión (S/)"
-                    value={procesos.costoConversion}
-                    onChange={e => actualizarProceso('costoConversion', e.target.value)}
-                    prefix="S/"
+                    label={`Costo de conversión (${prefijoMoneda})`}
+                    value={mostrarImporte(procesos.costoConversion)}
+                    onChange={e => actualizarProceso('costoConversion', leerImporte(e.target.value))}
+                    prefix={prefijoMoneda}
                   />
                 </div>
               </div>

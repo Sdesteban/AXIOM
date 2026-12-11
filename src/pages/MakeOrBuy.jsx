@@ -7,6 +7,7 @@ import {
   Server, ShieldAlert, ShieldCheck, Target, Trash2, TrendingDown,
   TrendingUp, Wrench, X, Zap, BriefcaseBusiness, Headset, Clapperboard
 } from 'lucide-react';
+import { convertCurrency } from '../utils/currency';
 import {
   CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer,
   Tooltip, XAxis, YAxis
@@ -132,13 +133,13 @@ function Metric({ label, value, detail, icon: Icon, tone = 'orange' }) {
   </div>;
 }
 
-export default function MakeOrBuy() {
+export default function MakeOrBuy({ displayCurrency = 'PEN', onCurrencyChange }) {
   const firstCategory = CATEGORIES.infraestructura;
-  const [inputs, setInputs] = useState(() => ({
+  const [storedInputs, setInputs] = useState(() => ({
     project: firstCategory.activity, provider: 'Proveedor por evaluar', category: 'infraestructura', unit: firstCategory.unit,
-    currency: 'PEN', period: 'Anual', demand: 800,
-    internalFixed: firstCategory.defaults[0], internalVariable: firstCategory.defaults[1],
-    externalFixed: firstCategory.defaults[2], externalVariable: firstCategory.defaults[3]
+    currency: displayCurrency, period: 'Anual', demand: 800,
+    internalFixed: convertCurrency(firstCategory.defaults[0], 'PEN', displayCurrency), internalVariable: convertCurrency(firstCategory.defaults[1], 'PEN', displayCurrency),
+    externalFixed: convertCurrency(firstCategory.defaults[2], 'PEN', displayCurrency), externalVariable: convertCurrency(firstCategory.defaults[3], 'PEN', displayCurrency)
   }));
   const [factors, setFactors] = useState(DEFAULT_FACTORS);
   const [step, setStep] = useState(1);
@@ -148,6 +149,17 @@ export default function MakeOrBuy() {
   const [history, setHistory] = useState(() => {
     try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
   });
+
+  const inputs = useMemo(() => {
+    if (storedInputs.currency === displayCurrency) return storedInputs;
+    return {
+      ...storedInputs, currency: displayCurrency,
+      internalFixed: convertCurrency(storedInputs.internalFixed, storedInputs.currency, displayCurrency),
+      internalVariable: convertCurrency(storedInputs.internalVariable, storedInputs.currency, displayCurrency),
+      externalFixed: convertCurrency(storedInputs.externalFixed, storedInputs.currency, displayCurrency),
+      externalVariable: convertCurrency(storedInputs.externalVariable, storedInputs.currency, displayCurrency)
+    };
+  }, [storedInputs, displayCurrency]);
 
   useEffect(() => {
     try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* El análisis sigue disponible en la sesión. */ }
@@ -164,15 +176,25 @@ export default function MakeOrBuy() {
       category: key,
       project: !old.project || old.project === previous.activity ? next.activity : old.project,
       unit: next.unit,
-      internalFixed: next.defaults[0],
-      internalVariable: next.defaults[1],
-      externalFixed: next.defaults[2],
-      externalVariable: next.defaults[3]
+      currency: displayCurrency,
+      internalFixed: convertCurrency(next.defaults[0], 'PEN', displayCurrency),
+      internalVariable: convertCurrency(next.defaults[1], 'PEN', displayCurrency),
+      externalFixed: convertCurrency(next.defaults[2], 'PEN', displayCurrency),
+      externalVariable: convertCurrency(next.defaults[3], 'PEN', displayCurrency)
     }));
     setNotice(`Plantilla de costos actualizada para ${next.label.toLowerCase()}. Revisa los importes sugeridos.`);
   };
 
-  const update = (key, value) => setInputs(old => ({ ...old, [key]: value }));
+  const update = (key, value) => setInputs(old => {
+    const base = old.currency === displayCurrency ? old : {
+      ...old, currency: displayCurrency,
+      internalFixed: convertCurrency(old.internalFixed, old.currency, displayCurrency),
+      internalVariable: convertCurrency(old.internalVariable, old.currency, displayCurrency),
+      externalFixed: convertCurrency(old.externalFixed, old.currency, displayCurrency),
+      externalVariable: convertCurrency(old.externalVariable, old.currency, displayCurrency)
+    };
+    return { ...base, [key]: value };
+  });
 
   const results = useMemo(() => {
     const demand = safeNum(inputs.demand);
@@ -234,7 +256,13 @@ export default function MakeOrBuy() {
 
   const loadAnalysis = (record) => {
     if (record.inputs) {
-      setInputs(old => ({ ...old, ...record.inputs }));
+      const fromCurrency = record.inputs.currency || record.currency || 'PEN';
+      setInputs(old => ({ ...old, ...record.inputs, currency: displayCurrency,
+        internalFixed: convertCurrency(record.inputs.internalFixed, fromCurrency, displayCurrency),
+        internalVariable: convertCurrency(record.inputs.internalVariable, fromCurrency, displayCurrency),
+        externalFixed: convertCurrency(record.inputs.externalFixed, fromCurrency, displayCurrency),
+        externalVariable: convertCurrency(record.inputs.externalVariable, fromCurrency, displayCurrency)
+      }));
       if (record.factors) setFactors({ ...DEFAULT_FACTORS, ...record.factors });
       setNotice('Evaluación cargada. Puedes revisar o modificar sus datos.');
     } else {
@@ -243,9 +271,10 @@ export default function MakeOrBuy() {
         ...old,
         project: record.project || record.nombreProyecto || old.project,
         provider: record.provider || old.provider,
-        internalFixed: safeNum(record.internalTotal ?? record.resultado?.interno),
+        currency: displayCurrency,
+        internalFixed: convertCurrency(safeNum(record.internalTotal ?? record.resultado?.interno), record.currency || record.moneda || 'PEN', displayCurrency),
         internalVariable: 0,
-        externalFixed: safeNum(record.externalTotal ?? record.resultado?.externo),
+        externalFixed: convertCurrency(safeNum(record.externalTotal ?? record.resultado?.externo), record.currency || record.moneda || 'PEN', displayCurrency),
         externalVariable: 0,
         demand: 0,
         period: 'Proyecto completo'
@@ -258,7 +287,7 @@ export default function MakeOrBuy() {
 
   const reset = () => {
     const base = CATEGORIES.infraestructura;
-    setInputs({ project: base.activity, provider: 'Proveedor por evaluar', category: 'infraestructura', unit: base.unit, currency: 'PEN', period: 'Anual', demand: 800, internalFixed: base.defaults[0], internalVariable: base.defaults[1], externalFixed: base.defaults[2], externalVariable: base.defaults[3] });
+    setInputs({ project: base.activity, provider: 'Proveedor por evaluar', category: 'infraestructura', unit: base.unit, currency: displayCurrency, period: 'Anual', demand: 800, internalFixed: convertCurrency(base.defaults[0], 'PEN', displayCurrency), internalVariable: convertCurrency(base.defaults[1], 'PEN', displayCurrency), externalFixed: convertCurrency(base.defaults[2], 'PEN', displayCurrency), externalVariable: convertCurrency(base.defaults[3], 'PEN', displayCurrency) });
     setFactors(DEFAULT_FACTORS); setStep(1); setNotice('Nueva evaluación iniciada.'); setShowGuide(false);
   };
 
@@ -325,7 +354,7 @@ export default function MakeOrBuy() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <label><span className={labelClass}>Nombre del análisis</span><input className={fieldClass} value={inputs.project} onChange={e=>update('project',e.target.value)} placeholder="Nombre del escenario"/></label>
           <label><span className={labelClass}>Proveedor considerado</span><input className={fieldClass} value={inputs.provider} onChange={e=>update('provider',e.target.value)} placeholder="Nombre o por evaluar"/></label>
-          <label><span className={labelClass}>Moneda</span><select className={fieldClass} value={inputs.currency} onChange={e=>update('currency',e.target.value)}><option value="PEN">Soles peruanos (PEN)</option><option value="USD">Dólares estadounidenses (USD)</option></select></label>
+          <label><span className={labelClass}>Moneda</span><select className={fieldClass} value={inputs.currency} onChange={e=>onCurrencyChange?.(e.target.value)}><option value="PEN">Soles peruanos (PEN)</option><option value="USD">Dólares estadounidenses (USD)</option></select></label>
           <label><span className={labelClass}>Periodo de evaluación</span><select className={fieldClass} value={inputs.period} onChange={e=>update('period',e.target.value)}><option>Anual</option><option>Mensual</option><option>Trimestral</option><option>Proyecto completo</option></select></label>
           <label><span className={labelClass}>Unidad de medida</span><input className={fieldClass} value={inputs.unit} onChange={e=>update('unit',e.target.value)} placeholder="Ej. funcionalidades"/><span className="mob-muted mt-1 block text-xs">Puedes cambiarla por la unidad real de tu actividad.</span></label>
           <label><span className={labelClass}>Demanda estimada ({inputs.unit || 'unidades'})</span><input type="number" min="0" step="1" className={fieldClass} value={inputs.demand} onChange={e=>update('demand',safeNum(e.target.value))}/><span className="mob-muted mt-1 block text-xs">Cantidad requerida durante el periodo seleccionado.</span></label>

@@ -3,12 +3,12 @@ import {
   Activity, AlertTriangle, ArrowDownToLine, ArrowUpFromLine, BadgeDollarSign,
   Check, CircleHelp, Clock3, Plus, Save, Trash2, TrendingUp, Wallet
 } from 'lucide-react';
+import { convertCurrency, formatCurrency } from '../utils/currency';
 
 const STORAGE_KEY = 'axiom-project-control-v1';
 const INITIAL = {
   name: 'Take-Two · Módulo de costos AXIOM',
   budget: 90000,
-  currency: 'S/',
   items: [
     { id: 1, phase: 'Diseño', task: 'Diseño de flujo financiero', role: 'Product designer', plan: 120, actual: 105, rate: 72, progress: 90 },
     { id: 2, phase: 'Desarrollo', task: 'Motor de cálculo de costos', role: 'Desarrollo backend', plan: 260, actual: 250, rate: 96, progress: 75 },
@@ -19,9 +19,7 @@ const INITIAL = {
   ]
 };
 
-const money = value => new Intl.NumberFormat('es-PE', {
-  style: 'currency', currency: 'PEN', maximumFractionDigits: 0
-}).format(value || 0);
+const money = (value, currency) => formatCurrency(convertCurrency(value, 'PEN', currency), currency, 0);
 const loadProject = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
@@ -69,7 +67,7 @@ function parseCSV(text) {
   }).filter(item => item.task.trim());
 }
 
-export default function Projects() {
+export default function Projects({ currency = 'PEN' }) {
   const [project, setProject] = useState(loadProject);
   const [saved, setSaved] = useState(Boolean(localStorage.getItem(STORAGE_KEY)));
   const [message, setMessage] = useState('');
@@ -107,7 +105,9 @@ export default function Projects() {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      const items = parseCSV(await file.text());
+      const items = parseCSV(await file.text()).map(item => ({
+        ...item, rate: convertCurrency(item.rate, currency, 'PEN')
+      }));
       if (!items.length) throw new Error('No se encontraron tareas válidas.');
       setProject(current => ({ ...current, items }));
       setSaved(false);
@@ -121,6 +121,8 @@ export default function Projects() {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'plantilla_costos_axiom.csv'; anchor.click(); URL.revokeObjectURL(url);
   };
   const forecastUtilization = project.budget ? totals.forecast / project.budget * 100 : 0;
+  const displayAmount = amount => convertCurrency(amount, 'PEN', currency);
+  const currencyMark = currency === 'PEN' ? 'S/' : '$';
   const alertLevel = totals.utilization >= 100 || forecastUtilization >= 100 ? 'red' : totals.utilization >= 85 || forecastUtilization >= 85 ? 'amber' : 'green';
   const banner = {
     red: ['border-rose-500/30 bg-rose-500/10 text-rose-200', 'Proyección por encima del presupuesto', 'Revisar alcance, tarifas o capacidad antes de aprobar más trabajo.'],
@@ -148,7 +150,7 @@ export default function Projects() {
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400"><Activity size={15} className="text-orange-400"/>Proyecto analizado</div>
         <input aria-label="Nombre del proyecto" value={project.name} onChange={event => { setProject(current => ({ ...current, name: event.target.value })); setSaved(false); }} className="mt-3 w-full bg-transparent text-lg font-bold text-white outline-none border-b border-transparent focus:border-orange-400" />
         <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs text-slate-400">
-          <label className="flex items-center gap-2">Presupuesto aprobado <span className="text-slate-600">S/</span><input aria-label="Presupuesto aprobado" type="number" min="0" value={project.budget} onChange={event => { setProject(current => ({ ...current, budget: Math.max(0, Number(event.target.value) || 0) })); setSaved(false); }} className="w-28 rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-right font-semibold text-white" /></label>
+          <label className="flex items-center gap-2">Presupuesto aprobado <span className="text-slate-600">{currencyMark}</span><input aria-label="Presupuesto aprobado" type="number" min="0" step="0.01" value={displayAmount(project.budget).toFixed(2)} onChange={event => { setProject(current => ({ ...current, budget: Math.max(0, convertCurrency(event.target.value, currency, 'PEN')) })); setSaved(false); }} className="w-28 rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-right font-semibold text-white" /></label>
           <span className="inline-flex items-center gap-1.5"><Clock3 size={14} className="text-blue-400"/>{totals.hours.toLocaleString('es-PE')} horas registradas</span>
           <span className="inline-flex items-center gap-1.5"><Check size={14} className="text-emerald-400"/>Avance ponderado {totals.progress}%</span>
         </div>
@@ -162,10 +164,10 @@ export default function Projects() {
 
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
       {[
-        ['Costo real', money(totals.actual), 'Horas registradas × tarifa por rol', Wallet, 'text-blue-400', 'bg-blue-500/10'],
-        ['Costo estimado al cierre', money(totals.forecast), 'Real acumulado + costo pendiente', TrendingUp, totals.variance > 0 ? 'text-rose-400' : 'text-emerald-400', totals.variance > 0 ? 'bg-rose-500/10' : 'bg-emerald-500/10'],
-        ['Presupuesto disponible', money(project.budget - totals.actual), 'Saldo sobre el costo ya ejecutado', BadgeDollarSign, 'text-orange-400', 'bg-orange-500/10'],
-        ['Desviación proyectada', `${totals.variance > 0 ? '+' : ''}${money(totals.variance)}`, totals.variance > 0 ? 'Sobre el límite aprobado' : 'Bajo el límite aprobado', CircleHelp, totals.variance > 0 ? 'text-rose-400' : 'text-emerald-400', totals.variance > 0 ? 'bg-rose-500/10' : 'bg-emerald-500/10']
+        ['Costo real', money(totals.actual, currency), 'Horas registradas × tarifa por rol', Wallet, 'text-blue-400', 'bg-blue-500/10'],
+        ['Costo estimado al cierre', money(totals.forecast, currency), 'Real acumulado + costo pendiente', TrendingUp, totals.variance > 0 ? 'text-rose-400' : 'text-emerald-400', totals.variance > 0 ? 'bg-rose-500/10' : 'bg-emerald-500/10'],
+        ['Presupuesto disponible', money(project.budget - totals.actual, currency), 'Saldo sobre el costo ya ejecutado', BadgeDollarSign, 'text-orange-400', 'bg-orange-500/10'],
+        ['Desviación proyectada', `${totals.variance > 0 ? '+' : ''}${money(totals.variance, currency)}`, totals.variance > 0 ? 'Sobre el límite aprobado' : 'Bajo el límite aprobado', CircleHelp, totals.variance > 0 ? 'text-rose-400' : 'text-emerald-400', totals.variance > 0 ? 'bg-rose-500/10' : 'bg-emerald-500/10']
       ].map(([label, value, help, Icon, color, bg]) => <div key={label} className="rounded-xl border border-slate-700/80 bg-slate-800/70 p-4"><div className="flex items-center justify-between"><span className="text-xs font-medium text-slate-400">{label}</span><span className={`grid h-8 w-8 place-items-center rounded-lg ${bg} ${color}`}><Icon size={16}/></span></div><p className="mt-3 text-xl font-black tracking-tight text-white">{value}</p><p className="mt-1 text-[10px] text-slate-500">{help}</p></div>)}
     </div>
 
@@ -183,17 +185,17 @@ export default function Projects() {
             return <tr key={item.id} className="hover:bg-slate-700/20">
               <td className="px-4 py-3"><input aria-label="Fase" value={item.phase} onChange={event => updateItem(item.id, 'phase', event.target.value)} className="mb-1 block w-40 bg-transparent text-[10px] font-bold uppercase tracking-wide text-orange-400 outline-none"/><input aria-label="Tarea" value={item.task} onChange={event => updateItem(item.id, 'task', event.target.value)} className="w-52 bg-transparent font-semibold text-slate-100 outline-none focus:text-white"/></td>
               <td className="px-4 py-3"><input aria-label="Perfil" value={item.role} onChange={event => updateItem(item.id, 'role', event.target.value)} className="w-36 bg-transparent text-slate-300 outline-none"/></td>
-              {['plan','actual','rate','progress'].map(field => <td key={field} className="px-4 py-3"><input aria-label={{plan:'Horas plan',actual:'Horas reales',rate:'Tarifa por hora',progress:'Avance'}[field]} type="number" min="0" max={field === 'progress' ? 100 : undefined} value={item[field]} onChange={event => updateItem(item.id, field, event.target.value)} className="w-[76px] rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1.5 text-right text-slate-200 outline-none focus:border-blue-400"/>{field === 'progress' ? <span className="ml-1 text-slate-500">%</span> : null}</td>)}
-              <td className="px-4 py-3 font-semibold text-slate-200">{money(actualCost)}</td><td className={`px-4 py-3 font-semibold ${projected > item.plan * item.rate ? 'text-amber-300' : 'text-slate-200'}`}>{money(projected)}</td>
+              {['plan','actual','rate','progress'].map(field => <td key={field} className="px-4 py-3"><input aria-label={{plan:'Horas plan',actual:'Horas reales',rate:'Tarifa por hora',progress:'Avance'}[field]} type="number" min="0" max={field === 'progress' ? 100 : undefined} step={field === 'rate' ? '0.01' : '1'} value={field === 'rate' ? displayAmount(item.rate).toFixed(2) : item[field]} onChange={event => updateItem(item.id, field, field === 'rate' ? convertCurrency(event.target.value, currency, 'PEN') : event.target.value)} className="w-[76px] rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-1.5 text-right text-slate-200 outline-none focus:border-blue-400"/>{field === 'progress' ? <span className="ml-1 text-slate-500">%</span> : null}</td>)}
+              <td className="px-4 py-3 font-semibold text-slate-200">{money(actualCost, currency)}</td><td className={`px-4 py-3 font-semibold ${projected > item.plan * item.rate ? 'text-amber-300' : 'text-slate-200'}`}>{money(projected, currency)}</td>
               <td className="px-3 py-3"><button aria-label={`Eliminar ${item.task}`} onClick={() => { setProject(current => ({ ...current, items: current.items.filter(row => row.id !== item.id) })); setSaved(false); }} className="rounded p-1.5 text-slate-600 hover:bg-rose-500/10 hover:text-rose-400"><Trash2 size={14}/></button></td>
             </tr>;
           })}</tbody>
-          <tfoot className="border-t border-slate-700 bg-slate-900/40 font-bold text-white"><tr><td className="px-4 py-3" colSpan="2">Totales del proyecto</td><td className="px-4 py-3">{project.items.reduce((sum, item) => sum + item.plan, 0).toLocaleString('es-PE')} h</td><td className="px-4 py-3">{totals.hours.toLocaleString('es-PE')} h</td><td className="px-4 py-3">—</td><td className="px-4 py-3">{totals.progress}%</td><td className="px-4 py-3">{money(totals.actual)}</td><td className="px-4 py-3">{money(totals.forecast)}</td><td/></tr></tfoot>
+          <tfoot className="border-t border-slate-700 bg-slate-900/40 font-bold text-white"><tr><td className="px-4 py-3" colSpan="2">Totales del proyecto</td><td className="px-4 py-3">{project.items.reduce((sum, item) => sum + item.plan, 0).toLocaleString('es-PE')} h</td><td className="px-4 py-3">{totals.hours.toLocaleString('es-PE')} h</td><td className="px-4 py-3">—</td><td className="px-4 py-3">{totals.progress}%</td><td className="px-4 py-3">{money(totals.actual, currency)}</td><td className="px-4 py-3">{money(totals.forecast, currency)}</td><td/></tr></tfoot>
         </table>
       </div>
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-t border-slate-700/70 px-5 py-3 text-[10px] text-slate-500"><span>Pronóstico por tarea: costo real más horas plan pendientes según avance reportado, valorizadas a la tarifa asignada.</span><span className="inline-flex items-center gap-1"><CircleHelp size={12}/>Estimación de gestión, no sustituye la aprobación contable.</span></div>
     </section>
 
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-xs text-blue-100/80"><span><strong className="text-blue-200">Modo de demostración:</strong> este espacio conserva datos en este navegador; todavía no sincroniza usuarios, Jira ni una base de datos.</span><span className="shrink-0">{message || (saved ? 'Último guardado local confirmado' : 'Hay cambios sin guardar')}</span></div>
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-xs text-blue-100/80"><span><strong className="text-blue-200">Moneda de visualización: {currency}.</strong> Las cifras se convierten desde PEN con una tasa fija de referencia de 1 USD = S/ 3.442. Para contabilidad, registra y aprueba la moneda y tasa aplicables al proyecto.</span><span className="shrink-0">{message || (saved ? 'Último guardado local confirmado' : 'Hay cambios sin guardar')}</span></div>
   </div>;
 }

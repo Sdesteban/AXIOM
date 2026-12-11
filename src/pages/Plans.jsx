@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Check, CreditCard, Gauge, Sparkles, Users, X } from 'lucide-react';
+import { convertCurrency, formatCurrency } from '../utils/currency';
 
 const PLANS = [
   {
@@ -13,7 +14,7 @@ const PLANS = [
   {
     id: 'studio',
     name: 'Studio',
-    price: 149,
+    price: 99,
     description: 'Para equipos que necesitan controlar proyectos y costos cada mes.',
     features: ['1 workspace', 'Hasta 10 usuarios', 'Proyectos y presupuestos ilimitados', 'Reportes comparativos', 'Historial de decisiones', 'Soporte prioritario'],
     accent: 'orange',
@@ -22,7 +23,7 @@ const PLANS = [
   {
     id: 'enterprise',
     name: 'Enterprise',
-    price: 399,
+    price: 180,
     description: 'Para estudios con varios equipos y necesidades de control avanzadas.',
     features: ['Hasta 5 workspaces', 'Hasta 30 usuarios', 'Consolidación entre proyectos', 'Roles para equipos', 'Exportación ejecutiva', 'Acompañamiento de implementación'],
     accent: 'blue',
@@ -41,11 +42,7 @@ function readSubscription() {
   }
 }
 
-const currency = (amount) => new Intl.NumberFormat('es-PE', {
-  style: 'currency', currency: 'PEN', maximumFractionDigits: 0,
-}).format(amount);
-
-export default function PlansPage({ company }) {
+export default function PlansPage({ company, currency = 'PEN' }) {
   const [subscription, setSubscription] = useState(readSubscription);
   const [cycle, setCycle] = useState(subscription.cycle || 'monthly');
   const [notice, setNotice] = useState('');
@@ -80,6 +77,7 @@ export default function PlansPage({ company }) {
         {PLANS.map((plan) => {
           const current = subscription.plan === plan.id;
           const price = cycle === 'annual' ? plan.price * 10 / 12 : plan.price;
+          const formatPlanPrice = amount => formatCurrency(convertCurrency(amount, 'PEN', currency), currency, currency === 'PEN' ? 0 : 2);
           const highlight = plan.popular;
           return (
             <article key={plan.id} className={`relative flex flex-col rounded-2xl border p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg ${highlight ? 'border-orange-400 bg-orange-50/60 shadow-orange-900/5 dark:bg-orange-950/15' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'}`}>
@@ -90,10 +88,10 @@ export default function PlansPage({ company }) {
               </div>
               <p className="mt-2 min-h-10 text-sm leading-5 text-slate-500 dark:text-slate-400">{plan.description}</p>
               <div className="mt-6 flex items-baseline gap-1">
-                <span className="text-4xl font-black tracking-tight text-slate-950 dark:text-white">{plan.price === 0 ? 'Gratis' : currency(price)}</span>
-                {plan.price > 0 && <span className="text-xs text-slate-500">/ mes · PEN</span>}
+                <span className="text-4xl font-black tracking-tight text-slate-950 dark:text-white">{plan.price === 0 ? 'Gratis' : formatPlanPrice(price)}</span>
+                {plan.price > 0 && <span className="text-xs text-slate-500">/ mes · {currency}</span>}
               </div>
-              {cycle === 'annual' && plan.price > 0 && <p className="mt-1 text-xs text-slate-500">Facturación anual de {currency(plan.price * 10)} por workspace</p>}
+              {cycle === 'annual' && plan.price > 0 && <p className="mt-1 text-xs text-slate-500">Facturación anual de {formatPlanPrice(plan.price * 10)} por workspace</p>}
               <button onClick={() => selectPlan(plan)} disabled={current} className={`mt-6 flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition disabled:cursor-default disabled:opacity-65 ${highlight ? 'bg-orange-500 text-white hover:bg-orange-600' : 'border border-slate-200 bg-white text-slate-800 hover:border-orange-300 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white'}`}>
                 {current ? <><Check size={16}/> Plan actual</> : <>Elegir {plan.name}</>}
               </button>
@@ -108,11 +106,11 @@ export default function PlansPage({ company }) {
       {notice && <div role="status" className="flex items-start gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-950 dark:border-orange-900/50 dark:bg-orange-950/20 dark:text-orange-100"><Sparkles size={18} className="mt-0.5 shrink-0 text-orange-500"/><p>{notice}</p><button className="ml-auto text-orange-600" onClick={() => setNotice('')} aria-label="Cerrar"><X size={16}/></button></div>}
 
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><CreditCard className="mb-3 text-orange-500" size={19}/><p className="text-sm font-bold text-slate-900 dark:text-white">Cobro transparente</p><p className="mt-1 text-xs leading-5 text-slate-500">Precios en soles peruanos por workspace, con alternativa mensual o anual.</p></div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><CreditCard className="mb-3 text-orange-500" size={19}/><p className="text-sm font-bold text-slate-900 dark:text-white">Precio por workspace</p><p className="mt-1 text-xs leading-5 text-slate-500">Tarifa mensual en {currency} con ciclo anual opcional.</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><Gauge className="mb-3 text-blue-500" size={19}/><p className="text-sm font-bold text-slate-900 dark:text-white">Empieza sin riesgo</p><p className="mt-1 text-xs leading-5 text-slate-500">El plan Inicio permite conocer el flujo de AXIOM antes de escalar al equipo.</p></div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><Users className="mb-3 text-emerald-500" size={19}/><p className="text-sm font-bold text-slate-900 dark:text-white">Para estudios de videojuegos</p><p className="mt-1 text-xs leading-5 text-slate-500">Studio cubre al equipo operativo y Enterprise acompaña a varios equipos.</p></div>
       </div>
-      <p className="text-xs leading-5 text-slate-500">Los precios son una propuesta inicial para validar con clientes. La selección de un plan en esta versión es demostrativa y no procesa pagos ni crea una suscripción cobrada.</p>
+      <p className="text-xs leading-5 text-slate-500">Precios propuestos para validar con estudios. {currency === 'USD' ? 'La equivalencia en dólares se calcula con la tasa de referencia de AXIOM y no representa una cotización de cobro.' : ''} La selección es demostrativa; aún no procesa pagos ni activa límites de plan.</p>
     </div>
   );
 }

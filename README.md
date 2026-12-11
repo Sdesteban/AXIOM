@@ -17,9 +17,12 @@ npm run dev
 - Control de presupuesto por proyecto con tareas, perfiles, horas planificadas y reales, tarifas, avance, costo al cierre y alertas al 85%.
 - Importación de tareas desde CSV con plantilla descargable; los cambios pueden guardarse localmente.
 - Tema claro y oscuro.
+- Selector global de moneda para los módulos operativos y los planes. Los datos del caso Take-Two se conservan en USD, que es la moneda de la fuente financiera.
 - Planes Inicio, Studio y Enterprise con precios propuestos en soles, ciclos mensual y anual, y selección local del plan.
 
-La pantalla de planes propone S/ 149 al mes para Studio y S/ 399 al mes para Enterprise. Son precios iniciales de validación comercial, no tarifas aprobadas ni cobros activos. La opción anual equivale a diez mensualidades.
+La pantalla de planes propone S/ 99 al mes para Studio y S/ 180 al mes para Enterprise. Son precios iniciales de validación comercial, no tarifas aprobadas ni cobros activos. La opción anual equivale a diez mensualidades.
+
+La conversión entre soles y dólares usa una referencia fija de S/ 3.442 por USD para demostración, basada en el promedio mensual del BCRP de octubre de 2026. Costeo y Presupuesto por proyecto guardan los importes base en PEN y convierten entradas y resultados al mostrar USD. Make or Buy cambia sus importes al cambiar la moneda elegida. El caso financiero de Take-Two se conserva en USD como en su fuente. La tasa contable debe confirmarse y fijarse por proyecto en producción, no reemplazarse con una conversión visual.
 
 ## Estado de la suscripción
 
